@@ -1,0 +1,14 @@
+# Dependencies and build outputs
+node_modules/
+AG-Control-Center/node_modules/
+AG-Control-Center/dist/
+AG-Control-Center/dist-electron/
+AG-Control-Center/release/
+
+# Local machine backups and logs
+backup/
+*.bak
+*.log
+*.exe
+.DS_Store
+Thumbs.db
