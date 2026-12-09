@@ -10,9 +10,11 @@ import path from 'node:path';
 import { app } from 'electron';
 import { LoggerService } from './LoggerService';
 
+const CURRENT_SETTINGS_VERSION = 2;
+
 export const DEFAULT_VPN_GUARD_SETTINGS: VpnGuardSettings = {
   enabled: true,
-  expectedInterfaceName: 'happ-xray',
+  expectedInterfaceName: '',
   checkEndpoints: [
     'https://cloudcode-pa.googleapis.com',
     'https://www.google.com/generate_204',
@@ -23,6 +25,7 @@ export const DEFAULT_VPN_GUARD_SETTINGS: VpnGuardSettings = {
 };
 
 const DEFAULT_SETTINGS: AppSettings = {
+  settingsVersion: CURRENT_SETTINGS_VERSION,
   theme: 'dark',
   autoRefreshIntervalSec: 10,
   enableTelemetry: false,
@@ -79,7 +82,29 @@ export class SettingsService implements ISettingsService {
         const raw = fs.readFileSync(this.settingsPath, 'utf8');
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
-          return this.sanitizeLoadedSettings(parsed);
+          const loadedVersion =
+            typeof (parsed as Record<string, unknown>).settingsVersion === 'number'
+              ? ((parsed as Record<string, unknown>).settingsVersion as number)
+              : 1;
+          const sanitized = this.sanitizeLoadedSettings(parsed as Record<string, unknown>);
+
+          // One-time migration from legacy hardcoded 'happ-xray' default to universal auto-detect ('')
+          if (
+            loadedVersion < CURRENT_SETTINGS_VERSION &&
+            sanitized.vpnGuard &&
+            sanitized.vpnGuard.expectedInterfaceName.toLowerCase() === 'happ-xray'
+          ) {
+            sanitized.vpnGuard.expectedInterfaceName = '';
+            sanitized.settingsVersion = CURRENT_SETTINGS_VERSION;
+            this.currentSettings = sanitized;
+            try {
+              this.saveToDisk();
+            } catch {
+              // ignore disk write failure during startup migration
+            }
+          }
+
+          return sanitized;
         }
       }
     } catch (err) {
@@ -109,6 +134,7 @@ export class SettingsService implements ISettingsService {
         : DEFAULT_SETTINGS.autoRefreshIntervalSec;
 
     return {
+      settingsVersion: CURRENT_SETTINGS_VERSION,
       theme,
       autoRefreshIntervalSec: interval,
       enableTelemetry:

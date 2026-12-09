@@ -31,10 +31,10 @@ interface SettingsPageProps {
 
 const DEFAULT_VPN_CFG: VpnGuardSettings = {
   enabled: true,
-  expectedInterfaceName: 'happ-xray',
+  expectedInterfaceName: '',
   checkEndpoints: ['https://cloudcode-pa.googleapis.com', 'https://www.google.com/generate_204'],
-  checkIntervalSec: 10,
-  failureThreshold: 3,
+  checkIntervalSec: 2,
+  failureThreshold: 2,
   gracefulCloseTimeoutSec: 10,
 };
 
@@ -342,15 +342,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="setting-info">
               <span className="setting-label">Ожидаемый VPN-интерфейс</span>
               <span className="setting-hint">
-                Выберите адаптер или введите имя/шаблон (пусто — автопоиск туннеля).
+                В режиме «Авто» подходит любой активный VPN или системный прокси (Happ, v2RayTun, Сота VPN, WireGuard и др.). Можно указать конкретное имя или несколько через запятую.
               </span>
             </div>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
               <select
                 className="input-control"
-                style={{ width: '185px' }}
+                style={{ width: '215px' }}
                 value={
-                  vpnGuardStatus?.availableInterfaces.some((i) => i.name === vpnCfg.expectedInterfaceName)
+                  !vpnCfg.expectedInterfaceName.trim()
+                    ? ''
+                    : vpnGuardStatus?.availableInterfaces.some((i) => i.name === vpnCfg.expectedInterfaceName)
                     ? vpnCfg.expectedInterfaceName
                     : '__custom__'
                 }
@@ -360,18 +362,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   }
                 }}
               >
-                <option value="__custom__">Вручную / шаблон</option>
+                <option value="">Авто (любой VPN / прокси)</option>
                 {(vpnGuardStatus?.availableInterfaces ?? []).map((iface) => (
-                  <option key={iface.index} value={iface.name}>
-                    {iface.name} {iface.isTunnelLike ? '(VPN)' : ''}
+                  <option key={`${iface.index}-${iface.name}`} value={iface.name}>
+                    {iface.name} {iface.isTunnelLike ? (iface.connectionType === 'proxy' ? '(Proxy)' : '(VPN)') : ''}
                   </option>
                 ))}
+                <option value="__custom__">Вручную / шаблон</option>
               </select>
               <input
                 type="text"
                 className="log-search-input"
-                style={{ width: '150px' }}
-                placeholder="happ-xray"
+                style={{ width: '155px' }}
+                placeholder="Авто (любой VPN)"
                 value={vpnCfg.expectedInterfaceName}
                 onChange={(e) => updateVpnCfg({ expectedInterfaceName: e.target.value })}
               />

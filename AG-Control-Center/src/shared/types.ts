@@ -380,6 +380,9 @@ export interface VpnNetworkInterface {
   isTunnelLike: boolean;
   hasDefaultRoute: boolean;
   routeMetric?: number;
+  connectionType?: 'tunnel' | 'proxy';
+  proxyAddress?: string;
+  proxyProtocol?: 'http' | 'socks';
 }
 
 export interface VpnEndpointCheck {
@@ -420,6 +423,7 @@ export interface VpnGuardStatus {
 
 // 6. Settings Service Types
 export interface AppSettings {
+  settingsVersion?: number;
   theme: 'dark' | 'light' | 'system';
   autoRefreshIntervalSec: number;
   enableTelemetry: boolean;
