@@ -467,11 +467,27 @@ try {
 }
 `.trim();
 
-      fs.writeFileSync(helperScriptPath, scriptBody, 'utf8');
+      fs.writeFileSync(helperScriptPath, '\uFEFF' + scriptBody, 'utf8');
 
+      // On Windows, spawning powershell.exe directly with detached:true + windowsHide:true
+      // fails to initialize PowerShell's host and exits silently without running the script.
+      // Launching via `cmd.exe /c start "" /min` detaches powershell.exe cleanly outside the job object.
       const child = spawn(
-        'powershell.exe',
-        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helperScriptPath],
+        'cmd.exe',
+        [
+          '/c',
+          'start',
+          '""',
+          '/min',
+          'powershell.exe',
+          '-NoProfile',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-WindowStyle',
+          'Hidden',
+          '-File',
+          helperScriptPath,
+        ],
         {
           detached: true,
           stdio: 'ignore',
