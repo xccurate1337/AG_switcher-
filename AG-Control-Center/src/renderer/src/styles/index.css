@@ -366,6 +366,7 @@ body {
 
 /* Top Bar */
 .topbar {
+  position: relative;
   height: 50px;
   min-height: 50px;
   background-color: var(--bg-header);
@@ -1232,4 +1233,127 @@ body {
   border-color: var(--border-default);
   color: var(--text-primary);
   font-weight: 510;
+}
+
+/* ==========================================================================
+   Festive / Winter 2027 Holiday Layer (Optional, Restraint-Preserving)
+   ========================================================================== */
+
+.festive-snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.festive-garland {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 12px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.festive-garland-wire {
+  stroke: rgba(208, 214, 224, 0.22);
+}
+
+[data-theme="light"] .festive-garland-wire {
+  stroke: rgba(56, 59, 63, 0.22);
+}
+
+.festive-bulb {
+  opacity: 0.72;
+  animation: festive-breathe 3.8s ease-in-out infinite;
+}
+
+.festive-bulb.bulb-gold {
+  fill: #f5b942;
+  filter: drop-shadow(0 0 3px rgba(245, 185, 66, 0.55));
+}
+
+.festive-bulb.bulb-ice {
+  fill: #67c7ff;
+  filter: drop-shadow(0 0 3px rgba(103, 199, 255, 0.55));
+}
+
+.festive-bulb.bulb-red {
+  fill: #eb6b6b;
+  filter: drop-shadow(0 0 3px rgba(235, 107, 107, 0.5));
+}
+
+.festive-bulb.bulb-pine {
+  fill: #3ec97d;
+  filter: drop-shadow(0 0 3px rgba(62, 201, 125, 0.5));
+}
+
+@keyframes festive-breathe {
+  0%, 100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.logo-badge.festive {
+  background: linear-gradient(135deg, rgba(103, 199, 255, 0.14), rgba(228, 242, 34, 0.08));
+  border-color: rgba(125, 196, 255, 0.38);
+  color: #a8dcff;
+}
+
+[data-theme="light"] .logo-badge.festive {
+  background: linear-gradient(135deg, rgba(56, 139, 212, 0.14), rgba(228, 242, 34, 0.14));
+  border-color: rgba(56, 139, 212, 0.38);
+  color: #2c6aa0;
+}
+
+.festive-year-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: rgba(103, 199, 255, 0.12);
+  border: 1px solid rgba(103, 199, 255, 0.28);
+  color: #9dd4ff;
+  font-size: 9.5px;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+
+[data-theme="light"] .festive-year-tag {
+  background: rgba(44, 106, 160, 0.1);
+  border-color: rgba(44, 106, 160, 0.26);
+  color: #2c6aa0;
+}
+
+.festive-toggle.active {
+  border-color: rgba(125, 196, 255, 0.38);
+  background-color: rgba(103, 199, 255, 0.1);
+  color: #9dd4ff;
+}
+
+[data-theme="light"] .festive-toggle.active {
+  border-color: rgba(44, 106, 160, 0.35);
+  background-color: rgba(44, 106, 160, 0.1);
+  color: #2c6aa0;
+}
+
+[data-festive="true"] .sidebar {
+  background-image: radial-gradient(circle at 0% 0%, rgba(103, 199, 255, 0.06) 0%, transparent 45%);
+}
+
+[data-festive="true"] .topbar {
+  background-image: linear-gradient(90deg, rgba(103, 199, 255, 0.04) 0%, transparent 35%, rgba(245, 185, 66, 0.03) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive-bulb {
+    animation: none;
+    opacity: 0.78;
+  }
 }

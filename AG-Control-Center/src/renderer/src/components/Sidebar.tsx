@@ -7,6 +7,7 @@ import {
   Activity,
   Settings,
   Info,
+  Snowflake,
 } from 'lucide-react';
 
 export type NavPageId =
@@ -22,12 +23,14 @@ interface SidebarProps {
   activePage: NavPageId;
   onSelectPage: (page: NavPageId) => void;
   appVersion: string;
+  festiveEnabled?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activePage,
   onSelectPage,
   appVersion,
+  festiveEnabled = false,
 }) => {
   const navItems = [
     { id: 'overview' as NavPageId, label: 'Главная', icon: LayoutDashboard },
@@ -42,15 +45,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside className="sidebar">
       <div>
         <div className="sidebar-header">
-          <div className="logo-badge">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M8 1.5L14 5V11L8 14.5L2 11V5L8 1.5Z" stroke="currentColor" strokeWidth="1.4" />
-              <circle cx="8" cy="8" r="2" fill="currentColor" />
-            </svg>
+          <div className={`logo-badge ${festiveEnabled ? 'festive' : ''}`}>
+            {festiveEnabled ? (
+              <Snowflake size={14} aria-hidden="true" />
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 1.5L14 5V11L8 14.5L2 11V5L8 1.5Z" stroke="currentColor" strokeWidth="1.4" />
+                <circle cx="8" cy="8" r="2" fill="currentColor" />
+              </svg>
+            )}
           </div>
           <div className="logo-text-group">
             <span className="logo-title">Control Center</span>
-            <span className="logo-subtitle mono">v{appVersion}</span>
+            <span className="logo-subtitle mono">
+              v{appVersion}
+              {festiveEnabled && <span className="festive-year-tag">2027</span>}
+            </span>
           </div>
         </div>
 

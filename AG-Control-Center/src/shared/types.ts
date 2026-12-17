@@ -425,6 +425,7 @@ export interface VpnGuardStatus {
 export interface AppSettings {
   settingsVersion?: number;
   theme: 'dark' | 'light' | 'system';
+  festiveTheme?: boolean;
   autoRefreshIntervalSec: number;
   enableTelemetry: boolean;
   runOnStartup: boolean;

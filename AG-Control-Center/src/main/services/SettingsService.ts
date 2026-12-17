@@ -27,6 +27,7 @@ export const DEFAULT_VPN_GUARD_SETTINGS: VpnGuardSettings = {
 const DEFAULT_SETTINGS: AppSettings = {
   settingsVersion: CURRENT_SETTINGS_VERSION,
   theme: 'dark',
+  festiveTheme: true,
   autoRefreshIntervalSec: 10,
   enableTelemetry: false,
   runOnStartup: false,
@@ -136,6 +137,10 @@ export class SettingsService implements ISettingsService {
     return {
       settingsVersion: CURRENT_SETTINGS_VERSION,
       theme,
+      festiveTheme:
+        typeof raw.festiveTheme === 'boolean'
+          ? raw.festiveTheme
+          : DEFAULT_SETTINGS.festiveTheme,
       autoRefreshIntervalSec: interval,
       enableTelemetry:
         typeof raw.enableTelemetry === 'boolean'

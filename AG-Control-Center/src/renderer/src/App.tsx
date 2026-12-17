@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { ShieldAlert, CheckCircle2, X } from 'lucide-react';
 import { Sidebar, NavPageId } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
+import { FestiveOverlay } from './components/FestiveOverlay';
 import { OverviewPage } from './pages/OverviewPage';
 import { AntigravityPage } from './pages/AntigravityPage';
 import { AccountsPage } from './pages/AccountsPage';
@@ -26,6 +27,7 @@ import {
 
 const defaultSettings: AppSettings = {
   theme: 'dark',
+  festiveTheme: true,
   autoRefreshIntervalSec: 10,
   enableTelemetry: false,
   runOnStartup: false,
@@ -176,6 +178,16 @@ export const App: React.FC = () => {
     applyTheme();
   }, [settings.theme]);
 
+  const festiveEnabled = settings.festiveTheme ?? true;
+
+  useEffect(() => {
+    if (festiveEnabled) {
+      document.documentElement.setAttribute('data-festive', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-festive');
+    }
+  }, [festiveEnabled]);
+
   // Periodic Auto-refresh
   useEffect(() => {
     if (settings.autoRefreshIntervalSec <= 0) return;
@@ -226,10 +238,13 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-frame">
+      <FestiveOverlay enabled={festiveEnabled} />
+
       <Sidebar
         activePage={activePage}
         onSelectPage={setActivePage}
         appVersion={appVersion}
+        festiveEnabled={festiveEnabled}
       />
 
       <main className="workspace-viewport">
@@ -238,6 +253,8 @@ export const App: React.FC = () => {
           isRefreshing={isRefreshing}
           onRefresh={loadAllData}
           onNavigate={setActivePage}
+          festiveEnabled={festiveEnabled}
+          onToggleFestive={() => handleUpdateSettings({ festiveTheme: !festiveEnabled })}
         />
 
         {(vpnGuardStatus?.vpnLostAlert ||

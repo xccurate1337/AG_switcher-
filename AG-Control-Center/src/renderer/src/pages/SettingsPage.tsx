@@ -165,6 +165,23 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </button>
               </div>
             </div>
+
+            <div className="setting-row">
+              <div className="setting-info">
+                <span className="setting-label">Новогоднее оформление</span>
+                <span className="setting-hint">
+                  Лёгкий снегопад, зимняя гирлянда в верхней панели и праздничный акцент.
+                </span>
+              </div>
+              <label className="switch-control">
+                <input
+                  type="checkbox"
+                  checked={settings.festiveTheme ?? true}
+                  onChange={(e) => onUpdateSettings({ festiveTheme: e.target.checked })}
+                />
+                <span className="switch-slider" />
+              </label>
+            </div>
           </div>
 
           {/* Telemetry & Refresh */}
