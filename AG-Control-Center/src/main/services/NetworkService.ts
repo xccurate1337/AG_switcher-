@@ -17,6 +17,7 @@ import {
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import dns from 'node:dns/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { LoggerService } from './LoggerService';
@@ -63,13 +64,6 @@ interface RawPsDiagnostics {
   dnsServers: Array<{
     interfaceAlias: string;
     serverAddresses: string[];
-  }>;
-  dnsChecks: Array<{
-    host: string;
-    resolved: boolean;
-    addresses: string[];
-    responseTimeMs: number | null;
-    error?: string;
   }>;
   antigravityRunning: boolean;
   isAdmin: boolean;
@@ -163,7 +157,8 @@ export class NetworkService implements INetworkService {
           parsed &&
           parsed.Version === 1 &&
           Array.isArray(parsed.Tasks) &&
-          parsed.Tasks.length === 2
+          parsed.Tasks.length >= 1 &&
+          parsed.Tasks.some((t: { Name?: unknown }) => t?.Name === 'AG Unlocker DNS')
         ) {
           agSwitchStateValid = true;
           agSwitchMode = typeof parsed.Mode === 'string' ? parsed.Mode : undefined;
@@ -310,31 +305,6 @@ foreach ($ad in $adapters) {
   }
 }
 
-$dnsChecksOut = @()
-foreach ($h in @('cloudcode-pa.googleapis.com', 'daily-cloudcode-pa.googleapis.com', 'aicode.googleapis.com')) {
-  $sw = [System.Diagnostics.Stopwatch]::StartNew()
-  try {
-    $ans = @(Resolve-DnsName -Name $h -Type A -DnsOnly -ErrorAction Stop | Where-Object { $_.IPAddress } | Select-Object -ExpandProperty IPAddress)
-    $sw.Stop()
-    $dnsChecksOut += [pscustomobject]@{
-      host = $h
-      resolved = ($ans.Count -gt 0)
-      addresses = @($ans | ForEach-Object { [string]$_ })
-      responseTimeMs = [int]$sw.ElapsedMilliseconds
-      error = $null
-    }
-  } catch {
-    $sw.Stop()
-    $dnsChecksOut += [pscustomobject]@{
-      host = $h
-      resolved = $false
-      addresses = @()
-      responseTimeMs = [int]$sw.ElapsedMilliseconds
-      error = $_.Exception.Message
-    }
-  }
-}
-
 $agRunning = @(Get-Process -Name @('Antigravity', 'language_server', 'agy')).Count -gt 0
 
 [pscustomobject]@{
@@ -345,7 +315,6 @@ $agRunning = @(Get-Process -Name @('Antigravity', 'language_server', 'agy')).Cou
   nrptRules = $taggedRules
   allUserNrptCount = $allRules.Count
   dnsServers = $dnsServersOut
-  dnsChecks = $dnsChecksOut
   antigravityRunning = $agRunning
   isAdmin = $isAdmin
 } | ConvertTo-Json -Depth 6
@@ -429,12 +398,54 @@ $agRunning = @(Get-Process -Name @('Antigravity', 'language_server', 'agy')).Cou
     };
   }
 
+  private async runDnsChecks(timeoutMs = 2500): Promise<NetworkDnsCheckResult[]> {
+    const hosts = [
+      'cloudcode-pa.googleapis.com',
+      'daily-cloudcode-pa.googleapis.com',
+      'aicode.googleapis.com',
+    ];
+
+    return Promise.all(
+      hosts.map(async (host): Promise<NetworkDnsCheckResult> => {
+        const started = Date.now();
+        let timer: NodeJS.Timeout | null = null;
+        try {
+          const addresses = await Promise.race([
+            dns.resolve4(host),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(new Error(`Таймаут DNS (${timeoutMs} мс)`)), timeoutMs);
+            }),
+          ]);
+          return {
+            host,
+            resolved: addresses.length > 0,
+            addresses,
+            responseTimeMs: Date.now() - started,
+          };
+        } catch (err: unknown) {
+          return {
+            host,
+            resolved: false,
+            addresses: [],
+            responseTimeMs: Date.now() - started,
+            error: err instanceof Error ? err.message : String(err),
+          };
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      })
+    );
+  }
+
   async getDiagnostics(): Promise<NetworkDiagnosticsSnapshot> {
     const gate = this.getGateTelemetry();
     const checkedAt = new Date().toLocaleTimeString();
 
     try {
-      const raw = await this.runReadOnlyDiagnosticsPs();
+      const [raw, dnsChecks] = await Promise.all([
+        this.runReadOnlyDiagnosticsPs(),
+        this.runDnsChecks(),
+      ]);
       const classified = this.classifyState(raw);
 
       const tasks: NetworkTaskInfo[] = (raw.tasks || []).map((t) => ({
@@ -472,14 +483,6 @@ $agRunning = @(Get-Process -Name @('Antigravity', 'language_server', 'agy')).Cou
         serverAddresses: Array.isArray(d.serverAddresses)
           ? d.serverAddresses
           : [String(d.serverAddresses)],
-      }));
-
-      const dnsChecks: NetworkDnsCheckResult[] = (raw.dnsChecks || []).map((c) => ({
-        host: c.host,
-        resolved: Boolean(c.resolved),
-        addresses: Array.isArray(c.addresses) ? c.addresses : [],
-        responseTimeMs: typeof c.responseTimeMs === 'number' ? c.responseTimeMs : null,
-        error: c.error || undefined,
       }));
 
       const backup = this.inspectBackupsAndFiles(tasks, classified.state);
